@@ -1,0 +1,112 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // 2. Validation Blueprints
+    function isValidVideo(video) {
+      return video.title is string && video.title.size() <= 200
+        && video.creatorName is string && video.creatorName.size() <= 100
+        && video.videoType is string && (video.videoType == 'long' || video.videoType == 'short')
+        && video.ownerId == request.auth.uid
+        && video.createdAt == request.time;
+    }
+
+    function isValidAd(ad) {
+      return ad.htmlCode is string && ad.htmlCode.size() <= 10000
+        && ad.ownerId == request.auth.uid
+        && ad.createdAt == request.time;
+    }
+
+    function isValidLike(like) {
+      return like.userId == request.auth.uid
+        && like.videoId is string
+        && like.createdAt == request.time;
+    }
+
+    function isValidBookmark(bookmark) {
+      return bookmark.userId == request.auth.uid
+        && bookmark.videoId is string
+        && bookmark.createdAt == request.time;
+    }
+
+    function isValidHistory(hist) {
+      return hist.userId == request.auth.uid
+        && hist.videoId is string
+        && hist.watchedAt == request.time;
+    }
+
+    function isValidComment(comment) {
+      return comment.userId == request.auth.uid
+        && comment.videoId is string
+        && comment.userName is string
+        && comment.text is string && comment.text.size() <= 1000
+        && comment.createdAt == request.time;
+    }
+
+    // Collections matches
+    match /videos/{videoId} {
+      allow read: if true;
+      allow create: if isSignedIn() && isValidId(videoId) && isValidVideo(request.resource.data);
+      allow update: if isSignedIn() && isValidId(videoId)
+        && (
+          // Owner can edit
+          (isOwner(resource.data.ownerId) && request.resource.data.ownerId == resource.data.ownerId) ||
+          // Public can update view, like and bookmark counts
+          (request.resource.data.diff(resource.data).affectedKeys().hasAny(['viewsCount', 'likesCount', 'bookmarksCount']))
+        );
+      allow delete: if isSignedIn() && (isOwner(resource.data.ownerId) || isAdmin());
+    }
+
+    match /ads/{adId} {
+      allow read: if true;
+      allow create: if isSignedIn() && isValidId(adId) && isValidAd(request.resource.data);
+      allow update: if isSignedIn() && isValidId(adId) && (isAdmin() || isOwner(resource.data.ownerId));
+      allow delete: if isSignedIn() && (isAdmin() || isOwner(resource.data.ownerId));
+    }
+
+    match /admins/{adminId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && adminId == request.auth.uid;
+    }
+
+    match /likes/{likeId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(likeId) && isValidLike(request.resource.data);
+      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    match /bookmarks/{bookmarkId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(bookmarkId) && isValidBookmark(request.resource.data);
+      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    match /history/{historyId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create, update: if isSignedIn() && isValidId(historyId) && isValidHistory(request.resource.data);
+      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    match /comments/{commentId} {
+      allow read: if true;
+      allow create: if isSignedIn() && isValidId(commentId) && isValidComment(request.resource.data);
+      allow delete: if isSignedIn() && (isOwner(resource.data.userId) || isAdmin());
+    }
+  }
+}

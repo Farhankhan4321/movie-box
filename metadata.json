@@ -1,0 +1,8 @@
+{
+  "name": "StreamVibe",
+  "description": "A production-ready real-time Video Sharing Platform featuring long cinematic videos, full-screen interactive Shorts, dynamic campaign publisher and safe HTML advertisement injectors.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

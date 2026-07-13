@@ -1,0 +1,120 @@
+{
+  "entities": {
+    "Video": {
+      "title": "Video",
+      "description": "Represents a long video or short video.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "category": { "type": "string" },
+        "tags": { "type": "array" },
+        "creatorName": { "type": "string" },
+        "url": { "type": "string" },
+        "embedCode": { "type": "string" },
+        "videoType": { "type": "string", "enum": ["long", "short"] },
+        "thumbnailUrl": { "type": "string" },
+        "duration": { "type": "string" },
+        "viewsCount": { "type": "integer" },
+        "likesCount": { "type": "integer" },
+        "bookmarksCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "ownerId": { "type": "string" }
+      },
+      "required": ["title", "creatorName", "videoType", "createdAt", "ownerId"]
+    },
+    "Ad": {
+      "title": "Ad",
+      "description": "HTML or JS advertisement script pasted by the admin.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "htmlCode": { "type": "string" },
+        "creatorName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "ownerId": { "type": "string" }
+      },
+      "required": ["htmlCode", "createdAt", "ownerId"]
+    },
+    "Like": {
+      "title": "Like",
+      "description": "Indicates a user liked a video.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "videoId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "videoId", "createdAt"]
+    },
+    "Bookmark": {
+      "title": "Bookmark",
+      "description": "Indicates a user bookmarked a video.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "videoId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "videoId", "createdAt"]
+    },
+    "History": {
+      "title": "History",
+      "description": "Represents watch history and progress for continue watching.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "videoId": { "type": "string" },
+        "watchedAt": { "type": "string", "format": "date-time" },
+        "progressSeconds": { "type": "number" },
+        "durationSeconds": { "type": "number" }
+      },
+      "required": ["userId", "videoId", "watchedAt"]
+    },
+    "Comment": {
+      "title": "Comment",
+      "description": "A comment left on a video by a user.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "videoId": { "type": "string" },
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "userAvatar": { "type": "string" },
+        "text": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["videoId", "userId", "userName", "text", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/videos/{videoId}": {
+      "schema": { "$ref": "#/entities/Video" },
+      "description": "Collection of all long and short videos."
+    },
+    "/ads/{adId}": {
+      "schema": { "$ref": "#/entities/Ad" },
+      "description": "Collection of ad scripts created by administrators."
+    },
+    "/likes/{likeId}": {
+      "schema": { "$ref": "#/entities/Like" },
+      "description": "Collection tracks user likes on videos. The document ID is typically '{userId}_{videoId}'."
+    },
+    "/bookmarks/{bookmarkId}": {
+      "schema": { "$ref": "#/entities/Bookmark" },
+      "description": "Collection tracks user bookmarks. The document ID is typically '{userId}_{videoId}'."
+    },
+    "/history/{historyId}": {
+      "schema": { "$ref": "#/entities/History" },
+      "description": "Collection tracks user watch history and continue-watching state. Document ID is '{userId}_{videoId}'."
+    },
+    "/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/Comment" },
+      "description": "Collection of video comments."
+    }
+  }
+}

@@ -1,0 +1,32 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Helper to check sign in
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Helper to check file size (e.g. max 100MB for long videos, 20MB for shorts, 5MB for thumbnails)
+    function isValidSize(maxSize) {
+      return request.resource.size <= maxSize;
+    }
+
+    // Thumbnails
+    match /thumbnails/{thumbnailId} {
+      allow read: if true;
+      allow write: if isSignedIn() && isValidSize(5 * 1024 * 1024); // 5MB limit
+    }
+
+    // Long Videos
+    match /long_videos/{videoId} {
+      allow read: if true;
+      allow write: if isSignedIn() && isValidSize(100 * 1024 * 1024); // 100MB limit
+    }
+
+    // Shorts
+    match /shorts/{shortId} {
+      allow read: if true;
+      allow write: if isSignedIn() && isValidSize(30 * 1024 * 1024); // 30MB limit
+    }
+  }
+}
